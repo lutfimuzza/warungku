@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
@@ -15,13 +15,18 @@ import {
   LogIn,
   Package,
   Truck,
+  ShieldCheck,
+  Wallet,
   Sparkles,
   ChevronRight,
+  ArrowDown,
+  Phone,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { formatRupiah, normalizeWaPhone } from '../utils/format';
 
 export default function Frontstore({ settings, paymentAccounts = [] }) {
+  const catalogRef = useRef(null);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -77,6 +82,16 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
       setSelectedAccountId(String(nonCashAccounts[0].id));
     }
   }, [paymentMethod, nonCashAccounts, selectedAccountId]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+    for (const p of products) {
+      if (p.category_id) {
+        counts[p.category_id] = (counts[p.category_id] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [products]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -188,24 +203,54 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
   };
 
   const selectedBankInfo = nonCashAccounts.find((a) => String(a.id) === String(selectedAccountId));
+  const waAdminUrl = settings?.whatsapp_number
+    ? `https://wa.me/${normalizeWaPhone(settings.whatsapp_number)}`
+    : null;
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1917] flex flex-col">
-      {/* Top Navbar Minimalis */}
+      {/* Top Announcement Bar */}
+      <div className="bg-[#152923] text-white/90 text-[11px] sm:text-xs">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-amber-300" />
+              Buka: {settings?.open_hours || '07:00 - 21:00 WIB'}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1.5">
+              <Truck className="h-3.5 w-3.5 text-amber-300" />
+              Antar Lokal {formatRupiah(settings?.delivery_fee || 0)}
+            </span>
+          </div>
+          {waAdminUrl && (
+            <a
+              href={waAdminUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:underline"
+            >
+              <Phone className="h-3 w-3" />
+              <span>Chat Warung</span>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Main Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-[#E7E5E4] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
-              <Store className="h-4.5 w-4.5" />
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
+              <Store className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
+            <div>
               <div className="flex items-center gap-2">
-                <span className="truncate font-serif text-xl sm:text-2xl tracking-tight text-[#1C1917]">
+                <span className="font-serif text-xl sm:text-2xl tracking-tight text-[#1C1917]">
                   {settings?.store_name || 'Warung Berkah'}
                 </span>
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    settings?.is_open ? 'bg-[#1F5E4B]/10 text-[#1F5E4B]' : 'bg-red-100 text-red-700'
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    settings?.is_open ? 'bg-emerald-50 text-[#1F5E4B]' : 'bg-red-50 text-red-700'
                   }`}
                 >
                   <span className={`h-1.5 w-1.5 rounded-full ${settings?.is_open ? 'bg-[#1F5E4B]' : 'bg-red-600'}`} />
@@ -215,22 +260,48 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
             </div>
           </div>
 
+          {/* Search Bar Tengah (Desktop) */}
+          <div className="hidden max-w-md flex-1 md:block">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari sembako, minuman, bumbu dapur..."
+                className="w-full rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] py-2.5 pl-10 pr-9 text-sm text-[#1C1917] placeholder-[#78716C] focus:border-[#1F5E4B] focus:bg-white focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#78716C]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Right Actions */}
           <div className="flex items-center gap-2 shrink-0">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#FAF8F5]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 py-2.5 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#FAF8F5]"
             >
-              <LogIn className="h-3.5 w-3.5 text-[#78716C]" />
-              <span className="hidden sm:inline">Masuk Kasir</span>
+              <LogIn className="h-4 w-4 text-[#78716C]" />
+              <span className="hidden sm:inline">Kasir / Admin</span>
             </Link>
 
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex items-center gap-2 rounded-xl bg-[#1F5E4B] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#184A3B]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1F5E4B] px-3.5 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-[#184A3B]"
             >
               <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Keranjang</span>
+              <span className="tabular-nums hidden sm:inline">
+                {cartCount > 0 ? formatRupiah(cartSubtotal) : 'Keranjang'}
+              </span>
               {cartCount > 0 && (
                 <span className="tabular-nums rounded-full bg-[#B45309] px-1.5 py-0.5 text-[11px] font-bold text-white">
                   {cartCount}
@@ -241,101 +312,184 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
         </div>
       </header>
 
-      {/* Hero Storefront Ringkas & Hangat */}
+      {/* Hero Editorial & Service Card */}
       <section className="border-b border-[#E7E5E4] bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#78716C]">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-3.5 py-1 text-xs font-semibold text-[#1F5E4B]">
                 <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
-                <span>Belanja kebutuhan harian lebih praktis</span>
+                <span>Belanja Harian Cepat &amp; Terpercaya</span>
               </div>
-              <h1 className="mt-3 font-serif text-3xl leading-tight tracking-tight text-[#1C1917] sm:text-4xl">
-                Kebutuhan dapur &amp; warung lengkap di {settings?.store_name || 'Warung Berkah'}.
+
+              <h1 className="mt-4 font-serif text-4xl leading-[1.1] tracking-tight text-[#1C1917] sm:text-5xl">
+                Semua kebutuhan dapur &amp; rumah tangga, siap diambil atau diantar.
               </h1>
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#78716C] sm:text-sm">
-                {settings?.open_hours && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-[#1F5E4B]" /> {settings.open_hours}
-                  </span>
+
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#78716C] sm:text-base">
+                Pesan langsung dari katalog {settings?.store_name || 'Warung Berkah'} tanpa antre. Stok selalu terpantau, harga transparan, dan bisa bayar di tempat atau transfer.
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => catalogRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#1F5E4B] px-5 py-3 text-sm font-bold text-white hover:bg-[#184A3B]"
+                >
+                  <span>Mulai Belanja</span>
+                  <ArrowDown className="h-4 w-4" />
+                </button>
+                {waAdminUrl && (
+                  <a
+                    href={waAdminUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] px-5 py-3 text-sm font-bold text-[#1C1917] hover:bg-white"
+                  >
+                    <MessageCircle className="h-4 w-4 text-[#1F5E4B]" />
+                    <span>Tanya via WhatsApp</span>
+                  </a>
                 )}
-                {settings?.store_address && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-[#1F5E4B]" /> {settings.store_address}
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1.5">
-                  <Truck className="h-4 w-4 text-[#B45309]" /> Antar Lokal {formatRupiah(settings?.delivery_fee || 0)}
-                </span>
               </div>
             </div>
 
-            {/* Search Bar */}
-            <div className="w-full lg:w-80">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari beras, minyak, kopi..."
-                  className="w-full rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] py-2.5 pl-10 pr-9 text-sm text-[#1C1917] placeholder-[#78716C] transition-colors focus:border-[#1F5E4B] focus:bg-white focus:outline-none"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#78716C] hover:text-[#1C1917]"
+            {/* Kartu Informasi Layanan Warung */}
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl border border-[#E7E5E4] bg-[#FAF8F5] p-5 sm:p-6">
+                <div className="flex items-center justify-between border-b border-[#E7E5E4] pb-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#78716C]">Informasi Warung</p>
+                    <h2 className="mt-0.5 text-lg font-bold text-[#1C1917]">
+                      {settings?.store_name || 'Warung Berkah'}
+                    </h2>
+                  </div>
+                  <span
+                    className={`rounded-xl px-3 py-1 text-xs font-bold ${
+                      settings?.is_open ? 'bg-[#1F5E4B] text-white' : 'bg-red-600 text-white'
+                    }`}
                   >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                    {settings?.is_open ? 'Sedang Buka' : 'Sedang Tutup'}
+                  </span>
+                </div>
+
+                <div className="mt-4 space-y-3 text-sm">
+                  <div className="flex items-start gap-3">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1F5E4B]" />
+                    <div>
+                      <p className="font-semibold text-[#1C1917]">Alamat Toko</p>
+                      <p className="text-xs text-[#78716C]">{settings?.store_address || 'Lokasi warung lokal'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
+                    <div>
+                      <p className="font-semibold text-[#1C1917]">Ambil Sendiri atau Antar Lokal</p>
+                      <p className="text-xs text-[#78716C]">
+                        Ambil di warung gratis, atau antar ke rumah ongkir flat{' '}
+                        <strong className="text-[#1C1917]">{formatRupiah(settings?.delivery_fee || 0)}</strong>.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-[#1F5E4B]" />
+                    <div>
+                      <p className="font-semibold text-[#1C1917]">Metode Pembayaran Lengkap</p>
+                      <p className="text-xs text-[#78716C]">
+                        Tunai saat ambil / COD, Transfer Bank, maupun QRIS / E-Wallet.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
+
+          {/* 4 Keunggulan Strip */}
+          <div className="mt-8 grid grid-cols-2 gap-3 border-t border-[#E7E5E4] pt-6 lg:grid-cols-4">
+            {[
+              { icon: Package, title: 'Stok Real-Time', desc: 'Ketersediaan barang selalu akurat' },
+              { icon: Truck, title: 'Antar Cepat Lokal', desc: 'Langsung diantar ke sekitar warung' },
+              { icon: Wallet, title: 'Bayar Fleksibel', desc: 'COD, Transfer Bank, atau QRIS' },
+              { icon: ShieldCheck, title: 'Harga Terjangkau', desc: 'Harga warung jujur & transparan' },
+            ].map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div key={idx} className="flex items-center gap-3 rounded-xl border border-[#E7E5E4] bg-[#FAF8F5]/60 p-3.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white border border-[#E7E5E4] text-[#1F5E4B]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-[#1C1917] sm:text-sm">{item.title}</p>
+                    <p className="truncate text-[11px] text-[#78716C]">{item.desc}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Konten Katalog */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:pb-10">
+      {/* Katalog Produk */}
+      <main ref={catalogRef} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-28 sm:px-6 sm:pb-12">
         {!settings?.is_open && (
-          <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             Warung sedang tutup saat ini. Anda tetap dapat melihat katalog produk, namun pemesanan online baru dibuka kembali pada jam operasional ({settings?.open_hours}).
           </div>
         )}
 
-        {/* Filter Kategori Pill */}
-        <div className="no-scrollbar mb-6 flex items-center gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => setSelectedCategory('all')}
-            className={`shrink-0 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
-              selectedCategory === 'all'
-                ? 'border-[#1F5E4B] bg-[#1F5E4B] text-white'
-                : 'border-[#E7E5E4] bg-white text-[#1C1917] hover:border-[#1F5E4B]/40'
-            }`}
-          >
-            Semua ({products.length})
-          </button>
-          {categories.map((cat) => (
+        {/* Mobile Search Bar */}
+        <div className="mb-4 md:hidden">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari beras, minyak, kopi..."
+              className="w-full rounded-xl border border-[#E7E5E4] bg-white py-2.5 pl-10 pr-9 text-sm focus:border-[#1F5E4B] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Header Katalog + Filter Kategori */}
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-serif text-2xl text-[#1C1917] sm:text-3xl">Katalog Produk</h2>
+            <p className="text-xs text-[#78716C]">Menampilkan {filteredProducts.length} produk tersedia</p>
+          </div>
+
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             <button
-              key={cat.id}
               type="button"
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`shrink-0 rounded-full border px-4 py-1.5 text-xs sm:text-sm font-semibold transition-colors ${
-                String(selectedCategory) === String(cat.id)
+              onClick={() => setSelectedCategory('all')}
+              className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
+                selectedCategory === 'all'
                   ? 'border-[#1F5E4B] bg-[#1F5E4B] text-white'
                   : 'border-[#E7E5E4] bg-white text-[#1C1917] hover:border-[#1F5E4B]/40'
               }`}
             >
-              {cat.name}
+              Semua ({products.length})
             </button>
-          ))}
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
+                  String(selectedCategory) === String(cat.id)
+                    ? 'border-[#1F5E4B] bg-[#1F5E4B] text-white'
+                    : 'border-[#E7E5E4] bg-white text-[#1C1917] hover:border-[#1F5E4B]/40'
+                }`}
+              >
+                {cat.name} ({categoryCounts[cat.id] || 0})
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Grid Produk: 2 kolom di HP, 3-4 kolom di desktop */}
+        {/* Grid Produk */}
         {loading ? (
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="h-72 animate-pulse rounded-2xl border border-[#E7E5E4] bg-white p-3" />
             ))}
@@ -358,10 +512,10 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
               return (
                 <article
                   key={product.id}
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white transition-colors hover:border-[#1F5E4B]/40"
+                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white transition-colors hover:border-[#1F5E4B]/50"
                 >
                   <div>
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#FAF8F5]">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F5F2EC]">
                       {product.image_url ? (
                         <img
                           src={product.image_url}
@@ -370,12 +524,12 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[#F5F2EC] text-[#A8A29E]">
-                          <Package className="h-9 w-9 stroke-[1.5]" />
+                        <div className="flex h-full w-full items-center justify-center text-[#A8A29E]">
+                          <Package className="h-10 w-10 stroke-[1.4]" />
                         </div>
                       )}
                       <span
-                        className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                           isOut
                             ? 'bg-red-600 text-white'
                             : isLow
@@ -389,14 +543,14 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
 
                     <div className="p-3.5 sm:p-4">
                       {product.category_name && (
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
+                        <span className="inline-block rounded-md bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#78716C]">
                           {product.category_name}
                         </span>
                       )}
-                      <h2 className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-[#1C1917] sm:text-[15px]">
+                      <h3 className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug text-[#1C1917] sm:text-[15px]">
                         {product.name}
-                      </h2>
-                      <div className="mt-2 flex items-baseline gap-1">
+                      </h3>
+                      <div className="mt-2.5 flex items-baseline gap-1">
                         <span className="tabular-nums text-base font-bold text-[#1F5E4B] sm:text-lg">
                           {formatRupiah(product.sell_price)}
                         </span>
@@ -405,13 +559,13 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
                     </div>
                   </div>
 
-                  <div className="px-3.5 pb-3.5 sm:px-4 sm:pb-4">
+                  <div className="border-t border-[#E7E5E4] bg-[#FAF8F5]/40 p-3 sm:px-4">
                     {qtyInCart > 0 ? (
                       <div className="flex items-center justify-between rounded-xl border border-[#1F5E4B] bg-[#1F5E4B]/5 p-1">
                         <button
                           type="button"
                           onClick={() => updateCartQty(product.id, -1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7E5E4] bg-white text-[#1C1917] hover:bg-[#FAF8F5]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E7E5E4] bg-white text-[#1C1917]"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
@@ -430,10 +584,10 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
                         type="button"
                         disabled={isOut || !settings?.is_open}
                         onClick={() => addToCart(product)}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#FAF8F5] border border-[#E7E5E4] py-2.5 text-xs sm:text-sm font-bold text-[#1C1917] transition-colors hover:border-[#1F5E4B] hover:bg-[#1F5E4B] hover:text-white disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-[#FAF8F5] disabled:hover:text-[#1C1917] disabled:hover:border-[#E7E5E4]"
+                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F5E4B] py-2.5 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-[#184A3B] disabled:cursor-not-allowed disabled:bg-[#E7E5E4] disabled:text-[#78716C]"
                       >
                         <Plus className="h-4 w-4" />
-                        <span>{isOut ? 'Stok Habis' : 'Tambah'}</span>
+                        <span>{isOut ? 'Stok Habis' : 'Tambah ke Keranjang'}</span>
                       </button>
                     )}
                   </div>
@@ -444,7 +598,7 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
         )}
       </main>
 
-      {/* Floating Cart Bar khusus Mobile */}
+      {/* Floating Cart Bar Mobile */}
       {cartCount > 0 && !cartOpen && (
         <div className="fixed bottom-4 left-4 right-4 z-30 sm:hidden">
           <button
@@ -466,11 +620,19 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
         </div>
       )}
 
-      {/* Footer Ringkas */}
-      <footer className="border-t border-[#E7E5E4] bg-white py-5 text-center text-xs text-[#78716C]">
-        <div className="mx-auto max-w-6xl px-4">
-          <p className="font-semibold text-[#1C1917]">{settings?.store_name || 'Warung Berkah'}</p>
-          {settings?.store_address && <p className="mt-0.5">{settings.store_address}</p>}
+      {/* Footer Lengkap */}
+      <footer className="border-t border-[#E7E5E4] bg-white py-8">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6">
+          <div>
+            <p className="font-serif text-xl text-[#1C1917]">{settings?.store_name || 'Warung Berkah'}</p>
+            {settings?.store_address && <p className="mt-1 text-xs text-[#78716C]">{settings.store_address}</p>}
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#78716C]">
+            <span>Jam Buka: {settings?.open_hours || '07:00 - 21:00 WIB'}</span>
+            <Link to="/login" className="text-[#1F5E4B] hover:underline">
+              Portal Kasir &amp; Admin
+            </Link>
+          </div>
         </div>
       </footer>
 
