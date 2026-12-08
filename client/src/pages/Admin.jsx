@@ -67,6 +67,13 @@ const SIDEBAR_GROUPS = [
   },
 ];
 
+const SETTINGS_SUB_MENUS = [
+  { id: 'store', label: 'Profil & Branding', desc: 'Logo, favicon, info warung, & toggle Frontstore', icon: Store },
+  { id: 'receipt', label: 'Print & Nota Struk', desc: 'Ukuran kertas thermal, header/footer, & preview struk', icon: Printer },
+  { id: 'users', label: 'Akun & Hak Akses', desc: 'Kelola user Admin/Kasir dan izin akses menu', icon: Shield },
+];
+const VALID_SETTINGS_SUBS = new Set(SETTINGS_SUB_MENUS.map((s) => s.id));
+
 const ALL_TABS = SIDEBAR_GROUPS.flatMap((g) => g.items);
 const VALID_TAB_IDS = new Set(ALL_TABS.map((t) => t.id));
 
@@ -89,8 +96,19 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
   const activeTab =
     VALID_TAB_IDS.has(tabFromUrl) && userPermissions.includes(tabFromUrl) ? tabFromUrl : fallbackTab;
 
-  const setActiveTab = (tabId) => {
-    setSearchParams({ tab: tabId }, { replace: true });
+  const subFromUrl = searchParams.get('sub');
+  const activeSettingsSub = VALID_SETTINGS_SUBS.has(subFromUrl) ? subFromUrl : 'store';
+
+  const setActiveTab = (tabId, subId = null) => {
+    if (tabId === 'settings') {
+      setSearchParams({ tab: 'settings', sub: subId || activeSettingsSub }, { replace: true });
+    } else {
+      setSearchParams({ tab: tabId }, { replace: true });
+    }
+  };
+
+  const setSettingsSub = (subId) => {
+    setSearchParams({ tab: 'settings', sub: subId }, { replace: true });
   };
 
   const [toast, setToast] = useState('');
@@ -742,26 +760,52 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                       const Icon = t.icon;
                       const active = activeTab === t.id;
                       return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setActiveTab(t.id)}
-                          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] transition-colors ${
-                            active
-                              ? 'bg-[#1F5E4B]/10 font-bold text-[#1F5E4B]'
-                              : 'font-medium text-[#525B75] hover:bg-[#F5F7FA] hover:text-[#141824]'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <Icon className={`h-4 w-4 ${active ? 'text-[#1F5E4B]' : 'text-[#6E7891]'}`} />
-                            <span>{t.label}</span>
-                          </span>
-                          {t.id === 'orders' && pendingCount > 0 && (
-                            <span className="tabular-nums rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
-                              {pendingCount}
+                        <div key={t.id}>
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab(t.id)}
+                            className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] transition-colors ${
+                              active
+                                ? 'bg-[#1F5E4B]/10 font-bold text-[#1F5E4B]'
+                                : 'font-medium text-[#525B75] hover:bg-[#F5F7FA] hover:text-[#141824]'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <Icon className={`h-4 w-4 ${active ? 'text-[#1F5E4B]' : 'text-[#6E7891]'}`} />
+                              <span>{t.label}</span>
                             </span>
+                            {t.id === 'orders' && pendingCount > 0 && (
+                              <span className="tabular-nums rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
+                                {pendingCount}
+                              </span>
+                            )}
+                          </button>
+
+                          {/* Sub-Menu Pengaturan di Sidebar */}
+                          {t.id === 'settings' && (
+                            <div className="ml-5 mt-1 space-y-0.5 border-l border-[#CBD0DD] pl-2.5">
+                              {SETTINGS_SUB_MENUS.map((sub) => {
+                                const SubIcon = sub.icon;
+                                const subActive = active && activeSettingsSub === sub.id;
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    onClick={() => setActiveTab('settings', sub.id)}
+                                    className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs transition-colors ${
+                                      subActive
+                                        ? 'bg-[#1F5E4B] font-bold text-white'
+                                        : 'font-medium text-[#6E7891] hover:bg-[#F5F7FA] hover:text-[#141824]'
+                                    }`}
+                                  >
+                                    <SubIcon className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="truncate">{sub.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                           )}
-                        </button>
+                        </div>
                       );
                     })}
                   </nav>
@@ -1788,286 +1832,394 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
             </div>
           )}
 
-          {/* ================= 6. PENGATURAN TOKO, BRANDING, PRINT NOTA & HAK AKSES ================= */}
+          {/* ================= 6. PENGATURAN (TERPISAH DALAM 3 SUB-MENU RAPI) ================= */}
           {activeTab === 'settings' && storeSettings && (
             <div className="space-y-6">
-              {/* Baris 1: Logo & Favicon + Pengaturan Print & Nota */}
-              <div className="grid gap-6 lg:grid-cols-2">
-                {/* Kartu Branding: Logo & Favicon */}
-                <form
-                  onSubmit={handleUploadBranding}
-                  className="space-y-4 rounded-xl border border-[#CBD0DD] bg-white p-6"
-                >
-                  <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
-                    <ImageIcon className="h-4 w-4 text-[#1F5E4B]" />
-                    <h3 className="text-base font-bold">Logo Toko &amp; Favicon Browser</h3>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-4">
-                      <p className="text-xs font-bold text-[#141824]">Logo Warung</p>
-                      <p className="mb-2 text-[11px] text-[#6E7891]">Tampil di Frontstore, Header, &amp; Struk Nota</p>
-                      {storeSettings.logo_url && (
-                        <img
-                          src={storeSettings.logo_url}
-                          alt="Logo Warung"
-                          className="mb-2.5 h-16 w-16 rounded-xl border border-[#CBD0DD] bg-white object-contain p-1"
-                        />
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setBrandingFiles({ ...brandingFiles, logo: e.target.files?.[0] || null })}
-                        className="w-full text-[11px]"
-                      />
-                    </div>
-
-                    <div className="rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-4">
-                      <p className="text-xs font-bold text-[#141824]">Favicon Tab Browser</p>
-                      <p className="mb-2 text-[11px] text-[#6E7891]">Ikon kecil di tab browser (PNG/SVG/ICO)</p>
-                      {storeSettings.favicon_url && (
-                        <img
-                          src={storeSettings.favicon_url}
-                          alt="Favicon"
-                          className="mb-2.5 h-16 w-16 rounded-xl border border-[#CBD0DD] bg-white object-contain p-2"
-                        />
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => setBrandingFiles({ ...brandingFiles, favicon: e.target.files?.[0] || null })}
-                        className="w-full text-[11px]"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={uploadingBranding}
-                    className="w-full rounded-lg bg-[#1F5E4B] py-2.5 text-xs font-bold text-white hover:bg-[#184A3B] disabled:opacity-50"
-                  >
-                    {uploadingBranding ? 'Mengunggah...' : 'Simpan Logo & Favicon'}
-                  </button>
-                </form>
-
-                {/* Kartu Pengaturan Print & Nota */}
-                <form
-                  onSubmit={handleSaveSettings}
-                  className="space-y-4 rounded-xl border border-[#CBD0DD] bg-white p-6"
-                >
-                  <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
-                    <Printer className="h-4 w-4 text-[#1F5E4B]" />
-                    <h3 className="text-base font-bold">Pengaturan Print &amp; Nota Struk</h3>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold">Ukuran Kertas Thermal</label>
-                      <select
-                        value={storeSettings.receipt_paper_size || '58mm'}
-                        onChange={(e) => setStoreSettings({ ...storeSettings, receipt_paper_size: e.target.value })}
-                        className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2 text-sm font-semibold"
-                      >
-                        <option value="58mm">58mm (Kecil / Mobile Bluetooth)</option>
-                        <option value="80mm">80mm (Lebar / Printer Kasir Meja)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold">Teks Sub-Header Nota</label>
-                      <input
-                        type="text"
-                        value={storeSettings.receipt_header || ''}
-                        onChange={(e) => setStoreSettings({ ...storeSettings, receipt_header: e.target.value })}
-                        placeholder="Misal: Harga Pas, Kualitas Terjaga"
-                        className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Footer / Pesan Kaki Nota</label>
-                    <textarea
-                      rows={2}
-                      value={storeSettings.receipt_footer || ''}
-                      onChange={(e) => setStoreSettings({ ...storeSettings, receipt_footer: e.target.value })}
-                      placeholder="Terima kasih telah berbelanja!"
-                      className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2 text-sm"
-                    />
-                  </div>
-
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <label className="flex items-center justify-between rounded-lg border border-[#E3E6ED] bg-[#F5F7FA] px-3 py-2.5 text-xs font-semibold">
-                      <span>Tampilkan Logo di Struk</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(storeSettings.receipt_show_logo)}
-                        onChange={(e) => setStoreSettings({ ...storeSettings, receipt_show_logo: e.target.checked })}
-                        className="h-4 w-4 accent-[#1F5E4B]"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between rounded-lg border border-[#E3E6ED] bg-[#F5F7FA] px-3 py-2.5 text-xs font-semibold">
-                      <span>Auto-Print saat Bayar POS</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(storeSettings.receipt_auto_print)}
-                        onChange={(e) => setStoreSettings({ ...storeSettings, receipt_auto_print: e.target.checked })}
-                        className="h-4 w-4 accent-[#1F5E4B]"
-                      />
-                    </label>
-                  </div>
-
-                  <button type="submit" className="w-full rounded-lg bg-[#1F5E4B] py-2.5 text-xs font-bold text-white">
-                    Simpan Pengaturan Print &amp; Nota
-                  </button>
-                </form>
+              {/* Sub-Menu Tabs Bar */}
+              <div className="flex flex-wrap gap-2 rounded-xl border border-[#CBD0DD] bg-white p-2">
+                {SETTINGS_SUB_MENUS.map((sub) => {
+                  const SubIcon = sub.icon;
+                  const active = activeSettingsSub === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setSettingsSub(sub.id)}
+                      className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
+                        active
+                          ? 'bg-[#1F5E4B] text-white'
+                          : 'bg-[#F5F7FA] text-[#525B75] hover:text-[#141824]'
+                      }`}
+                    >
+                      <SubIcon className="h-4 w-4" />
+                      <span>{sub.label}</span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Baris 2: Pengaturan Umum Toko + Manajemen Akun, Role & Hak Akses */}
-              <div className="grid gap-6 lg:grid-cols-2">
-                <form onSubmit={handleSaveSettings} className="space-y-4 rounded-xl border border-[#CBD0DD] bg-white p-6">
-                  <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
-                    <Store className="h-4 w-4 text-[#1F5E4B]" />
-                    <h3 className="text-base font-bold">Profil Warung &amp; Frontstore</h3>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-3.5">
-                    <div>
-                      <p className="text-sm font-bold text-[#141824]">Aktifkan Frontstore (Belanja Online)</p>
-                      <p className="text-xs text-[#6E7891]">
-                        Jika Nonaktif, halaman utama (/) langsung menampilkan Login Panel.
-                      </p>
+              {/* SUB-MENU 1: PROFIL & BRANDING */}
+              {activeSettingsSub === 'store' && (
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <form
+                    onSubmit={handleSaveSettings}
+                    className="space-y-4 rounded-xl border border-[#CBD0DD] bg-white p-6 lg:col-span-7"
+                  >
+                    <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
+                      <Store className="h-4 w-4 text-[#1F5E4B]" />
+                      <h3 className="text-base font-bold">Profil Warung &amp; Frontstore</h3>
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={storeSettings.frontstore_enabled}
-                      onChange={(e) => setStoreSettings({ ...storeSettings, frontstore_enabled: e.target.checked })}
-                      className="h-5 w-5 accent-[#1F5E4B]"
-                    />
-                  </div>
 
-                  <div className="flex items-center justify-between rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-3.5">
-                    <div>
-                      <p className="text-sm font-bold text-[#141824]">Status Warung Buka</p>
-                      <p className="text-xs text-[#6E7891]">Tentukan apakah pelanggan online bisa checkout saat ini.</p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="flex items-center justify-between rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-3.5">
+                        <div>
+                          <p className="text-xs font-bold text-[#141824]">Aktifkan Frontstore</p>
+                          <p className="text-[11px] text-[#6E7891]">Tampilkan toko online di /</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={storeSettings.frontstore_enabled}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, frontstore_enabled: e.target.checked })}
+                          className="h-5 w-5 accent-[#1F5E4B]"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-3.5">
+                        <div>
+                          <p className="text-xs font-bold text-[#141824]">Status Warung Buka</p>
+                          <p className="text-[11px] text-[#6E7891]">Terima pesanan online</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={storeSettings.is_open}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, is_open: e.target.checked })}
+                          className="h-5 w-5 accent-[#1F5E4B]"
+                        />
+                      </div>
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={storeSettings.is_open}
-                      onChange={(e) => setStoreSettings({ ...storeSettings, is_open: e.target.checked })}
-                      className="h-5 w-5 accent-[#1F5E4B]"
-                    />
-                  </div>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Nama Warung</label>
-                    <input
-                      type="text"
-                      required
-                      value={storeSettings.store_name}
-                      onChange={(e) => setStoreSettings({ ...storeSettings, store_name: e.target.value })}
-                      className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Alamat Warung</label>
-                    <textarea
-                      rows={2}
-                      value={storeSettings.store_address || ''}
-                      onChange={(e) => setStoreSettings({ ...storeSettings, store_address: e.target.value })}
-                      className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold">No. WhatsApp Warung</label>
+                      <label className="mb-1.5 block text-xs font-semibold">Nama Warung</label>
                       <input
                         type="text"
-                        value={storeSettings.whatsapp_number || ''}
-                        onChange={(e) => setStoreSettings({ ...storeSettings, whatsapp_number: e.target.value })}
-                        placeholder="6281234567890"
+                        required
+                        value={storeSettings.store_name}
+                        onChange={(e) => setStoreSettings({ ...storeSettings, store_name: e.target.value })}
                         className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold">Ongkir Antar Lokal (Rp)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={storeSettings.delivery_fee}
-                        onChange={(e) => setStoreSettings({ ...storeSettings, delivery_fee: e.target.value })}
-                        className="tabular-nums w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
+                      <label className="mb-1.5 block text-xs font-semibold">Alamat Warung</label>
+                      <textarea
+                        rows={2}
+                        value={storeSettings.store_address || ''}
+                        onChange={(e) => setStoreSettings({ ...storeSettings, store_address: e.target.value })}
+                        className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
                       />
                     </div>
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Jam Operasional</label>
-                    <input
-                      type="text"
-                      value={storeSettings.open_hours || ''}
-                      onChange={(e) => setStoreSettings({ ...storeSettings, open_hours: e.target.value })}
-                      className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-
-                  <button type="submit" className="w-full rounded-lg bg-[#1F5E4B] py-3 text-sm font-bold text-white">
-                    Simpan Profil Warung
-                  </button>
-                </form>
-
-                {/* Kartu Manajemen Role & Hak Akses Menu */}
-                <div className="space-y-4 rounded-xl border border-[#CBD0DD] bg-white p-6">
-                  <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
-                    <Shield className="h-4 w-4 text-[#1F5E4B]" />
-                    <h3 className="text-base font-bold">Akun Pengguna, Role &amp; Hak Akses Menu</h3>
-                  </div>
-
-                  <form onSubmit={handleAddUser} className="space-y-3 rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-4">
-                    <p className="text-xs font-bold uppercase text-[#6E7891]">Tambah Akun Baru</p>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold">No. WhatsApp Warung</label>
+                        <input
+                          type="text"
+                          value={storeSettings.whatsapp_number || ''}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, whatsapp_number: e.target.value })}
+                          placeholder="6281234567890"
+                          className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold">Ongkir Antar Lokal (Rp)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={storeSettings.delivery_fee}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, delivery_fee: e.target.value })}
+                          className="tabular-nums w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold">Jam Operasional</label>
                       <input
                         type="text"
-                        required
-                        value={newUserForm.name}
-                        onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                        placeholder="Nama Lengkap"
-                        className="rounded-lg border border-[#CBD0DD] bg-white px-3 py-2 text-xs"
-                      />
-                      <input
-                        type="text"
-                        required
-                        value={newUserForm.username}
-                        onChange={(e) => setNewUserForm({ ...newUserForm, username: e.target.value })}
-                        placeholder="Username"
-                        className="rounded-lg border border-[#CBD0DD] bg-white px-3 py-2 text-xs"
+                        value={storeSettings.open_hours || ''}
+                        onChange={(e) => setStoreSettings({ ...storeSettings, open_hours: e.target.value })}
+                        className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="password"
-                        required
-                        value={newUserForm.password}
-                        onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                        placeholder="Password"
-                        className="rounded-lg border border-[#CBD0DD] bg-white px-3 py-2 text-xs"
+
+                    <button type="submit" className="w-full rounded-lg bg-[#1F5E4B] py-3 text-sm font-bold text-white">
+                      Simpan Profil Warung
+                    </button>
+                  </form>
+
+                  <form
+                    onSubmit={handleUploadBranding}
+                    className="space-y-4 rounded-xl border border-[#CBD0DD] bg-white p-6 lg:col-span-5"
+                  >
+                    <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
+                      <ImageIcon className="h-4 w-4 text-[#1F5E4B]" />
+                      <h3 className="text-base font-bold">Logo Toko &amp; Favicon Browser</h3>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div className="rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-4">
+                        <p className="text-xs font-bold text-[#141824]">Logo Warung</p>
+                        <p className="mb-2.5 text-[11px] text-[#6E7891]">Tampil di Frontstore, Header Admin, POS, &amp; Struk Nota</p>
+                        {storeSettings.logo_url && (
+                          <img
+                            src={storeSettings.logo_url}
+                            alt="Logo Warung"
+                            className="mb-2.5 h-16 w-16 rounded-xl border border-[#CBD0DD] bg-white object-contain p-1"
+                          />
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setBrandingFiles({ ...brandingFiles, logo: e.target.files?.[0] || null })}
+                          className="w-full text-[11px]"
+                        />
+                      </div>
+
+                      <div className="rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-4">
+                        <p className="text-xs font-bold text-[#141824]">Favicon Tab Browser</p>
+                        <p className="mb-2.5 text-[11px] text-[#6E7891]">Ikon kecil di tab browser (PNG/SVG/ICO)</p>
+                        {storeSettings.favicon_url && (
+                          <img
+                            src={storeSettings.favicon_url}
+                            alt="Favicon"
+                            className="mb-2.5 h-16 w-16 rounded-xl border border-[#CBD0DD] bg-white object-contain p-2"
+                          />
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setBrandingFiles({ ...brandingFiles, favicon: e.target.files?.[0] || null })}
+                          className="w-full text-[11px]"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={uploadingBranding}
+                      className="w-full rounded-lg bg-[#1F5E4B] py-3 text-sm font-bold text-white hover:bg-[#184A3B] disabled:opacity-50"
+                    >
+                      {uploadingBranding ? 'Mengunggah...' : 'Simpan Logo & Favicon'}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* SUB-MENU 2: PRINT & NOTA STRUK */}
+              {activeSettingsSub === 'receipt' && (
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <form
+                    onSubmit={handleSaveSettings}
+                    className="space-y-4 rounded-xl border border-[#CBD0DD] bg-white p-6 lg:col-span-7"
+                  >
+                    <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
+                      <Printer className="h-4 w-4 text-[#1F5E4B]" />
+                      <h3 className="text-base font-bold">Pengaturan Print &amp; Nota Struk</h3>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold">Ukuran Kertas Thermal</label>
+                        <select
+                          value={storeSettings.receipt_paper_size || '58mm'}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, receipt_paper_size: e.target.value })}
+                          className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2.5 text-sm font-semibold"
+                        >
+                          <option value="58mm">58mm (Bluetooth / Kecil)</option>
+                          <option value="80mm">80mm (Printer Kasir Meja)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold">Teks Sub-Header Nota</label>
+                        <input
+                          type="text"
+                          value={storeSettings.receipt_header || ''}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, receipt_header: e.target.value })}
+                          placeholder="Misal: Harga Pas, Kualitas Terjaga"
+                          className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold">Footer / Pesan Kaki Nota</label>
+                      <textarea
+                        rows={3}
+                        value={storeSettings.receipt_footer || ''}
+                        onChange={(e) => setStoreSettings({ ...storeSettings, receipt_footer: e.target.value })}
+                        placeholder="Terima kasih telah berbelanja!"
+                        className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2.5 text-sm"
                       />
-                      <select
-                        value={newUserForm.role}
-                        onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                        className="rounded-lg border border-[#CBD0DD] bg-white px-3 py-2 text-xs font-semibold"
-                      >
-                        <option value="kasir">Kasir (Akses Terpilih)</option>
-                        <option value="admin">Admin (Akses Penuh)</option>
-                      </select>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="flex items-center justify-between rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-3.5 text-xs font-bold">
+                        <span>Tampilkan Logo di Struk</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(storeSettings.receipt_show_logo)}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, receipt_show_logo: e.target.checked })}
+                          className="h-4 w-4 accent-[#1F5E4B]"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-3.5 text-xs font-bold">
+                        <span>Auto-Print saat Bayar POS</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(storeSettings.receipt_auto_print)}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, receipt_auto_print: e.target.checked })}
+                          className="h-4 w-4 accent-[#1F5E4B]"
+                        />
+                      </label>
+                    </div>
+
+                    <button type="submit" className="w-full rounded-lg bg-[#1F5E4B] py-3 text-sm font-bold text-white">
+                      Simpan Pengaturan Print &amp; Nota
+                    </button>
+                  </form>
+
+                  {/* Live Preview Struk */}
+                  <div className="rounded-xl border border-[#CBD0DD] bg-white p-6 lg:col-span-5">
+                    <div className="mb-4 flex items-center justify-between border-b border-[#E3E6ED] pb-3">
+                      <h3 className="text-sm font-bold text-[#141824]">Live Preview Nota</h3>
+                      <span className="rounded bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-bold text-[#6E7891]">
+                        {storeSettings.receipt_paper_size || '58mm'}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{ maxWidth: storeSettings.receipt_paper_size === '80mm' ? '302px' : '220px' }}
+                      className="mx-auto rounded-lg border border-dashed border-[#CBD0DD] bg-[#FAF8F5] p-4 font-mono text-[11px] text-[#1C1917]"
+                    >
+                      <div className="text-center">
+                        {storeSettings.receipt_show_logo && storeSettings.logo_url && (
+                          <img
+                            src={storeSettings.logo_url}
+                            alt="Logo"
+                            className="mx-auto mb-1.5 h-9 w-9 rounded object-contain grayscale"
+                          />
+                        )}
+                        <div className="text-xs font-bold uppercase">{storeSettings.store_name}</div>
+                        {storeSettings.receipt_header && (
+                          <div className="mt-0.5 text-[10px] font-semibold">{storeSettings.receipt_header}</div>
+                        )}
+                        {storeSettings.store_address && (
+                          <div className="mt-0.5 text-[10px] text-[#525B75]">{storeSettings.store_address}</div>
+                        )}
+                      </div>
+                      <div className="my-2 border-t border-dashed border-[#A8A29E]" />
+                      <div className="flex justify-between">
+                        <span>No: POS-261208-001</span>
+                        <span>Kasir</span>
+                      </div>
+                      <div className="my-2 border-t border-dashed border-[#A8A29E]" />
+                      <div className="space-y-1">
+                        <div>
+                          <div>Beras Pandan Wangi 1kg</div>
+                          <div className="flex justify-between tabular-nums">
+                            <span>1 x 15.500</span>
+                            <span>15.500</span>
+                          </div>
+                        </div>
+                        <div>
+                          <div>Minyak Goreng 1L</div>
+                          <div className="flex justify-between tabular-nums">
+                            <span>2 x 18.000</span>
+                            <span>36.000</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="my-2 border-t border-dashed border-[#A8A29E]" />
+                      <div className="flex justify-between font-bold tabular-nums">
+                        <span>TOTAL</span>
+                        <span>Rp 51.500</span>
+                      </div>
+                      <div className="my-2 border-t border-dashed border-[#A8A29E]" />
+                      <div className="whitespace-pre-line text-center text-[10px]">
+                        {storeSettings.receipt_footer || 'Terima kasih telah berbelanja!'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-MENU 3: AKUN & HAK AKSES */}
+              {activeSettingsSub === 'users' && (
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <form
+                    onSubmit={handleAddUser}
+                    className="space-y-3 rounded-xl border border-[#CBD0DD] bg-white p-6 lg:col-span-5"
+                  >
+                    <div className="flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
+                      <Plus className="h-4 w-4 text-[#1F5E4B]" />
+                      <h3 className="text-base font-bold">Tambah Akun Pengguna</h3>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold">Nama Lengkap *</label>
+                        <input
+                          type="text"
+                          required
+                          value={newUserForm.name}
+                          onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
+                          placeholder="Contoh: Budi"
+                          className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold">Username *</label>
+                        <input
+                          type="text"
+                          required
+                          value={newUserForm.username}
+                          onChange={(e) => setNewUserForm({ ...newUserForm, username: e.target.value })}
+                          placeholder="budi_kasir"
+                          className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold">Password *</label>
+                        <input
+                          type="password"
+                          required
+                          value={newUserForm.password}
+                          onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
+                          placeholder="Minimal 6 karakter"
+                          className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold">Role</label>
+                        <select
+                          value={newUserForm.role}
+                          onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
+                          className="w-full rounded-lg border border-[#CBD0DD] px-3 py-2 text-xs font-semibold"
+                        >
+                          <option value="kasir">Kasir (Akses Terpilih)</option>
+                          <option value="admin">Admin (Akses Penuh)</option>
+                        </select>
+                      </div>
                     </div>
 
                     {newUserForm.role === 'kasir' && (
-                      <div className="rounded-lg border border-[#CBD0DD] bg-white p-2.5">
-                        <p className="mb-1.5 text-[11px] font-bold text-[#525B75]">Izin Menu untuk Kasir:</p>
-                        <div className="grid grid-cols-2 gap-1.5">
+                      <div className="rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-3">
+                        <p className="mb-2 text-xs font-bold text-[#525B75]">Izin Menu untuk Kasir:</p>
+                        <div className="grid grid-cols-2 gap-2">
                           {PERMISSION_OPTIONS.map((perm) => {
                             const checked = newUserForm.permissions.includes(perm.id);
                             return (
-                              <label key={perm.id} className="flex items-center gap-1.5 text-[11px] font-medium">
+                              <label key={perm.id} className="flex items-center gap-2 text-xs font-medium">
                                 <input
                                   type="checkbox"
                                   checked={checked}
@@ -2077,7 +2229,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                                       : newUserForm.permissions.filter((p) => p !== perm.id);
                                     setNewUserForm({ ...newUserForm, permissions: next });
                                   }}
-                                  className="accent-[#1F5E4B]"
+                                  className="h-4 w-4 accent-[#1F5E4B]"
                                 />
                                 <span>{perm.label}</span>
                               </label>
@@ -2092,75 +2244,82 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                     </button>
                   </form>
 
-                  <div className="divide-y divide-[#E3E6ED]">
-                    {usersList.map((u) => (
-                      <div key={u.id} className="py-3 text-sm">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <p className="font-semibold text-[#141824]">{u.name}</p>
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                                  u.role === 'admin'
-                                    ? 'bg-[#1F5E4B]/10 text-[#1F5E4B]'
-                                    : 'bg-amber-50 text-[#B45309]'
-                                }`}
-                              >
-                                {u.role}
-                              </span>
+                  <div className="rounded-xl border border-[#CBD0DD] bg-white p-6 lg:col-span-7">
+                    <div className="mb-3 flex items-center gap-2 border-b border-[#E3E6ED] pb-3">
+                      <Shield className="h-4 w-4 text-[#1F5E4B]" />
+                      <h3 className="text-base font-bold">Daftar Akun, Role &amp; Hak Akses Menu</h3>
+                    </div>
+
+                    <div className="divide-y divide-[#E3E6ED]">
+                      {usersList.map((u) => (
+                        <div key={u.id} className="py-3.5 text-sm">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-[#141824]">{u.name}</p>
+                                <span
+                                  className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                    u.role === 'admin'
+                                      ? 'bg-[#1F5E4B]/10 text-[#1F5E4B]'
+                                      : 'bg-amber-50 text-[#B45309]'
+                                  }`}
+                                >
+                                  {u.role}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#6E7891]">@{u.username}</p>
                             </div>
-                            <p className="text-xs text-[#6E7891]">@{u.username}</p>
+
+                            <div className="flex items-center gap-1.5">
+                              {u.id !== user?.id && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditingUserPerms({
+                                        id: u.id,
+                                        name: u.name,
+                                        role: u.role,
+                                        permissions: Array.isArray(u.permissions) ? u.permissions : ['pos'],
+                                      })
+                                    }
+                                    className="rounded-lg border border-[#CBD0DD] px-3 py-1.5 text-xs font-semibold hover:bg-[#F5F7FA]"
+                                  >
+                                    Ubah Akses
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteUser(u.id)}
+                                    className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
-                            {u.id !== user?.id && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setEditingUserPerms({
-                                      id: u.id,
-                                      name: u.name,
-                                      role: u.role,
-                                      permissions: Array.isArray(u.permissions) ? u.permissions : ['pos'],
-                                    })
-                                  }
-                                  className="rounded-lg border border-[#CBD0DD] px-2.5 py-1 text-xs font-semibold hover:bg-[#F5F7FA]"
-                                >
-                                  Ubah Akses
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteUser(u.id)}
-                                  className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              </>
-                            )}
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {(u.role === 'admin'
+                              ? ['Akses Penuh Semua Menu']
+                              : (u.permissions || []).map(
+                                  (pid) => PERMISSION_OPTIONS.find((o) => o.id === pid)?.label || pid
+                                )
+                            ).map((label, i) => (
+                              <span
+                                key={i}
+                                className="rounded-md border border-[#E3E6ED] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-medium text-[#525B75]"
+                              >
+                                {label}
+                              </span>
+                            ))}
                           </div>
                         </div>
-
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {(u.role === 'admin'
-                            ? ['Akses Penuh Semua Menu']
-                            : (u.permissions || []).map(
-                                (pid) => PERMISSION_OPTIONS.find((o) => o.id === pid)?.label || pid
-                              )
-                          ).map((label, i) => (
-                            <span
-                              key={i}
-                              className="rounded bg-[#F5F7FA] border border-[#E3E6ED] px-2 py-0.5 text-[10px] font-medium text-[#525B75]"
-                            >
-                              {label}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 
