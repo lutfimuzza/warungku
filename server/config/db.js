@@ -53,6 +53,9 @@ async function initDatabase() {
       }
     }
 
+    // Pastikan kolom logo_url & favicon_url bertipe MEDIUMTEXT agar dapat menyimpan Data URI Base64 (tahan redeploy)
+    await connection.query('ALTER TABLE settings MODIFY COLUMN logo_url MEDIUMTEXT NULL, MODIFY COLUMN favicon_url MEDIUMTEXT NULL');
+
     // 1. Seed Users jika masih kosong
     const [users] = await connection.query('SELECT COUNT(*) AS cnt FROM users');
     if (users[0].cnt === 0) {

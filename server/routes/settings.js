@@ -164,19 +164,17 @@ router.post(
       let faviconUrl = current.favicon_url;
 
       if (req.files?.logo?.[0]) {
-        if (current.logo_url && current.logo_url.startsWith('/uploads/')) {
-          const oldPath = path.join(uploadDir, path.basename(current.logo_url));
-          if (fs.existsSync(oldPath)) fs.unlink(oldPath, () => {});
-        }
-        logoUrl = `/uploads/${req.files.logo[0].filename}`;
+        const file = req.files.logo[0];
+        const buf = fs.readFileSync(file.path);
+        logoUrl = `data:${file.mimetype};base64,${buf.toString('base64')}`;
+        fs.unlink(file.path, () => {});
       }
 
       if (req.files?.favicon?.[0]) {
-        if (current.favicon_url && current.favicon_url.startsWith('/uploads/')) {
-          const oldPath = path.join(uploadDir, path.basename(current.favicon_url));
-          if (fs.existsSync(oldPath)) fs.unlink(oldPath, () => {});
-        }
-        faviconUrl = `/uploads/${req.files.favicon[0].filename}`;
+        const file = req.files.favicon[0];
+        const buf = fs.readFileSync(file.path);
+        faviconUrl = `data:${file.mimetype};base64,${buf.toString('base64')}`;
+        fs.unlink(file.path, () => {});
       }
 
       await pool.query('UPDATE settings SET logo_url = ?, favicon_url = ? WHERE id = 1', [logoUrl, faviconUrl]);

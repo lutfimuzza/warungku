@@ -32,6 +32,7 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [logoError, setLogoError] = useState(false);
 
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -240,10 +241,11 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
       <header className="sticky top-0 z-30 border-b border-[#E7E5E4] bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 shrink-0">
-            {settings?.logo_url ? (
+            {settings?.logo_url && !logoError ? (
               <img
                 src={settings.logo_url}
                 alt={settings?.store_name || 'Logo'}
+                onError={() => setLogoError(true)}
                 className="h-10 w-10 rounded-xl border border-[#E7E5E4] bg-white object-contain p-0.5"
               />
             ) : (

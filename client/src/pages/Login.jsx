@@ -9,6 +9,7 @@ export default function Login({ settings }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [logoError, setLogoError] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -39,10 +40,11 @@ export default function Login({ settings }) {
         {/* Sisi Kiri (Desktop) / Header Ringkas (HP): Identitas Warung */}
         <div className="flex flex-col justify-between bg-[#1F5E4B] p-4 text-white sm:p-7 lg:col-span-5 lg:p-8">
           <div className="flex items-center gap-3 lg:block">
-            {settings?.logo_url ? (
+            {settings?.logo_url && !logoError ? (
               <img
                 src={settings.logo_url}
                 alt={settings?.store_name || 'Logo'}
+                onError={() => setLogoError(true)}
                 className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-1 lg:h-12 lg:w-12"
               />
             ) : (
