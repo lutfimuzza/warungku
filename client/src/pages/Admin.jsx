@@ -634,24 +634,24 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F7FA] text-[#141824]">
       {/* Phoenix-Style Top Global Navbar */}
-      <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#CBD0DD] bg-white px-4 sm:px-6">
-        <div className="flex items-center gap-3 lg:w-60 shrink-0">
+      <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-[#CBD0DD] bg-white px-3.5 sm:gap-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5 lg:w-60 shrink-0">
           {(storeSettings?.logo_url || globalSettings?.logo_url) ? (
             <img
               src={storeSettings?.logo_url || globalSettings?.logo_url}
               alt="Logo"
-              className="h-9 w-9 rounded-xl border border-[#CBD0DD] bg-white object-contain p-0.5"
+              className="h-9 w-9 shrink-0 rounded-xl border border-[#CBD0DD] bg-white object-contain p-0.5"
             />
           ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
               <Store className="h-5 w-5" />
             </div>
           )}
-          <div className="min-w-0">
-            <span className="truncate text-base font-bold tracking-tight text-[#141824]">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-bold tracking-tight text-[#141824] sm:text-base">
               {storeSettings?.store_name || globalSettings?.store_name || 'WarungKu'}
             </span>
-            <span className="ml-1.5 rounded bg-[#E5EDEB] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#1F5E4B]">
+            <span className="hidden rounded bg-[#E5EDEB] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#1F5E4B] sm:inline-block">
               {user?.role}
             </span>
           </div>
@@ -930,8 +930,8 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                       </div>
                     </div>
 
-                    <div className="p-5">
-                      <div className="flex h-52 items-end gap-3 border-b border-[#E3E6ED] pb-2">
+                    <div className="p-4 sm:p-5">
+                      <div className="flex h-44 items-end gap-1.5 border-b border-[#E3E6ED] pb-2 sm:h-52 sm:gap-3">
                         {chart7d.map((item) => {
                           const heightPct = Math.max(5, Math.round((item.revenue / maxChartVal) * 100));
                           return (
@@ -941,7 +941,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                               </div>
                               <div
                                 style={{ height: `${heightPct}%` }}
-                                className={`w-full max-w-[42px] rounded-t-md transition-colors ${
+                                className={`w-full max-w-[36px] rounded-t-md transition-colors sm:max-w-[42px] ${
                                   item.revenue > 0 ? 'bg-[#1F5E4B] group-hover:bg-[#B45309]' : 'bg-[#E3E6ED]'
                                 }`}
                               />
@@ -949,7 +949,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                           );
                         })}
                       </div>
-                      <div className="mt-2.5 flex gap-3 text-center text-[11px] font-semibold text-[#6E7891]">
+                      <div className="mt-2.5 flex gap-1.5 text-center text-[10px] font-semibold text-[#6E7891] sm:gap-3 sm:text-[11px]">
                         {chart7d.map((item) => (
                           <div key={item.day} className="flex-1 truncate">
                             {item.label}
@@ -1260,7 +1260,86 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#CBD0DD] bg-white">
+              {/* Mobile Card View Inventori */}
+              <div className="space-y-3 md:hidden">
+                {filteredInventory.map((p) => (
+                  <div
+                    key={p.id}
+                    className={`rounded-xl border border-[#CBD0DD] bg-white p-4 ${!p.is_active ? 'opacity-60' : ''}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {p.image_url ? (
+                          <img
+                            src={p.image_url}
+                            alt={p.name}
+                            className="h-12 w-12 shrink-0 rounded-lg border border-[#CBD0DD] object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#CBD0DD] bg-[#F5F7FA] text-[#6E7891]">
+                            <Package className="h-5 w-5" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-[#141824]">{p.name}</p>
+                          <p className="text-xs text-[#6E7891]">
+                            {p.category_name || 'Umum'} &bull; {p.sku_barcode || 'Tanpa Barcode'}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
+                          Number(p.stock) <= Number(p.min_stock)
+                            ? 'bg-red-50 text-red-700'
+                            : 'bg-[#F5F7FA] text-[#141824]'
+                        }`}
+                      >
+                        {formatQty(p.stock)} {p.unit}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-[#E3E6ED] pt-3 text-xs tabular-nums">
+                      <div>
+                        <span className="text-[#6E7891]">Modal: </span>
+                        <span className="font-semibold">{formatRupiah(p.cost_price)}</span>
+                        <span className="mx-1.5 text-[#CBD0DD]">|</span>
+                        <span className="text-[#6E7891]">Jual: </span>
+                        <span className="font-bold text-[#1F5E4B]">{formatRupiah(p.sell_price)}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdjustModalProduct(p);
+                          setAdjustForm({
+                            type: 'in',
+                            qty_change: '',
+                            new_stock: String(p.stock),
+                            notes: '',
+                            payment_account_id: accounts[0]?.id ? String(accounts[0].id) : '',
+                            restock_cost: '',
+                          });
+                        }}
+                        className="rounded-lg border border-[#CBD0DD] bg-[#F5F7FA] py-2 text-xs font-bold text-[#141824]"
+                      >
+                        Opname / Stok
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openProductModal(p)}
+                        className="rounded-lg border border-[#CBD0DD] bg-white py-2 text-xs font-bold text-[#1F5E4B]"
+                      >
+                        Edit Produk
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet / Desktop Table View Inventori */}
+              <div className="hidden overflow-x-auto rounded-xl border border-[#CBD0DD] bg-white md:block">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-[#E3E6ED] bg-[#F5F7FA] text-xs font-bold uppercase text-[#6E7891]">
                     <tr>
@@ -1836,7 +1915,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
           {activeTab === 'settings' && storeSettings && (
             <div className="space-y-6">
               {/* Sub-Menu Tabs Bar */}
-              <div className="flex flex-wrap gap-2 rounded-xl border border-[#CBD0DD] bg-white p-2">
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-xl border border-[#CBD0DD] bg-white p-2">
                 {SETTINGS_SUB_MENUS.map((sub) => {
                   const SubIcon = sub.icon;
                   const active = activeSettingsSub === sub.id;
@@ -1845,7 +1924,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                       key={sub.id}
                       type="button"
                       onClick={() => setSettingsSub(sub.id)}
-                      className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
+                      className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                         active
                           ? 'bg-[#1F5E4B] text-white'
                           : 'bg-[#F5F7FA] text-[#525B75] hover:text-[#141824]'
@@ -1917,7 +1996,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                         className="w-full rounded-lg border border-[#CBD0DD] px-3.5 py-2.5 text-sm"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
                         <label className="mb-1.5 block text-xs font-semibold">No. WhatsApp Warung</label>
                         <input
@@ -2162,7 +2241,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                       <h3 className="text-base font-bold">Tambah Akun Pengguna</h3>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-xs font-semibold">Nama Lengkap *</label>
                         <input
@@ -2187,7 +2266,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       <div>
                         <label className="mb-1 block text-xs font-semibold">Password *</label>
                         <input

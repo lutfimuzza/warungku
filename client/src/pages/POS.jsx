@@ -424,93 +424,95 @@ export default function POS({ settings }) {
   const totalItemsInCart = cart.reduce((acc, c) => acc + c.qty, 0);
 
   return (
-    <div className="flex h-screen flex-col bg-[#FAF8F5] text-[#1C1917]">
-      {/* Header POS Ramping & Modern */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E4] bg-white px-4 py-2.5 sm:px-5">
-        <div className="flex items-center gap-3">
-          {settings?.logo_url ? (
-            <img
-              src={settings.logo_url}
-              alt={settings?.store_name || 'Logo'}
-              className="h-9 w-9 rounded-xl border border-[#E7E5E4] bg-white object-contain p-0.5"
-            />
-          ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
-              <Store className="h-4.5 w-4.5" />
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#FAF8F5] text-[#1C1917]">
+      {/* Header POS Ramping & Responsif HP/Tablet/Desktop */}
+      <header className="flex shrink-0 flex-col gap-2 border-b border-[#E7E5E4] bg-white px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {settings?.logo_url ? (
+              <img
+                src={settings.logo_url}
+                alt={settings?.store_name || 'Logo'}
+                className="h-9 w-9 shrink-0 rounded-xl border border-[#E7E5E4] bg-white object-contain p-0.5"
+              />
+            ) : (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
+                <Store className="h-4.5 w-4.5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold leading-tight text-[#1C1917] sm:text-base">
+                {settings?.store_name || 'WarungKu'} <span className="font-normal text-[#78716C]">/ POS</span>
+              </h1>
+              <p className="truncate text-[11px] text-[#78716C]">Kasir: {user?.name}</p>
             </div>
-          )}
-          <div>
-            <h1 className="text-sm font-bold leading-tight text-[#1C1917] sm:text-base">
-              {settings?.store_name || 'WarungKu'} <span className="font-normal text-[#78716C]">/ POS</span>
-            </h1>
-            <p className="text-[11px] text-[#78716C]">Kasir: {user?.name}</p>
           </div>
 
           {/* Indikator Koneksi */}
-          <div className="ml-1">
+          <div className="shrink-0">
             {isSyncing || pendingSyncCount > 0 ? (
               <button
                 type="button"
                 onClick={syncOfflineQueue}
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"
+                className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                <span>
-                  {isSyncing ? `Sync ${pendingSyncCount}...` : `${pendingSyncCount} Menunggu Sync`}
-                </span>
+                <RefreshCw className={`h-3 w-3 ${isSyncing ? 'animate-spin' : ''}`} />
+                <span>{isSyncing ? `Sync ${pendingSyncCount}...` : `${pendingSyncCount} Sync`}</span>
               </button>
             ) : isOnline ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1F5E4B]/25 bg-[#1F5E4B]/10 px-3 py-1 text-xs font-semibold text-[#1F5E4B]">
-                <Wifi className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Online &amp; Tersinkron</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#1F5E4B]/25 bg-[#1F5E4B]/10 px-2.5 py-1 text-[11px] font-semibold text-[#1F5E4B]">
+                <Wifi className="h-3 w-3" />
+                <span>Online</span>
               </span>
             ) : (
               <button
                 type="button"
                 onClick={syncOfflineQueue}
-                className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700"
+                className="inline-flex items-center gap-1 rounded-full border border-red-300 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700"
               >
-                <WifiOff className="h-3.5 w-3.5" />
-                <span>Offline (Sync Manual)</span>
+                <WifiOff className="h-3 w-3" />
+                <span>Offline</span>
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2">
           <button
             type="button"
             onClick={() => {
               setShiftSummary(null);
               setShiftModalMode(currentShift ? 'close' : 'open');
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors ${
               currentShift
                 ? 'border-[#1F5E4B]/40 bg-[#1F5E4B]/10 text-[#1F5E4B]'
                 : 'border-[#B45309]/40 bg-amber-50 text-[#B45309]'
             }`}
           >
-            <Clock className="h-3.5 w-3.5" />
-            <span>{currentShift ? 'Tutup Kasir' : 'Buka Kasir'}</span>
+            <Clock className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{currentShift ? 'Tutup Kasir' : 'Buka Kasir'}</span>
           </button>
 
           {user?.role === 'admin' && (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#FAF8F5]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-2.5 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:bg-[#FAF8F5]"
             >
-              <LayoutDashboard className="h-3.5 w-3.5 text-[#78716C]" />
-              <span className="hidden sm:inline">Admin</span>
+              <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-[#78716C]" />
+              <span>Admin</span>
             </Link>
           )}
 
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50"
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E5E4] bg-white px-2.5 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50 ${
+              user?.role !== 'admin' ? 'col-span-2 sm:col-span-1' : ''
+            }`}
           >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Keluar</span>
+            <LogOut className="h-3.5 w-3.5 shrink-0" />
+            <span>Keluar</span>
           </button>
         </div>
       </header>
@@ -899,7 +901,7 @@ export default function POS({ settings }) {
             )}
 
             {paymentMethod === 'kasbon' && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   type="text"
                   value={customerName}

@@ -322,27 +322,27 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
 
       {/* Hero Editorial & Service Card */}
       <section className="border-b border-[#E7E5E4] bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
-          <div className="grid items-center gap-8 lg:grid-cols-12">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-12">
+          <div className="grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-3.5 py-1 text-xs font-semibold text-[#1F5E4B]">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-3 py-1 text-[11px] sm:text-xs font-semibold text-[#1F5E4B]">
                 <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
                 <span>Belanja Harian Cepat &amp; Terpercaya</span>
               </div>
 
-              <h1 className="mt-4 font-serif text-4xl leading-[1.1] tracking-tight text-[#1C1917] sm:text-5xl">
+              <h1 className="mt-3 font-serif text-3xl leading-[1.12] tracking-tight text-[#1C1917] sm:mt-4 sm:text-5xl">
                 Semua kebutuhan dapur &amp; rumah tangga, siap diambil atau diantar.
               </h1>
 
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#78716C] sm:text-base">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#78716C] sm:mt-4 sm:text-base">
                 Pesan langsung dari katalog {settings?.store_name || 'Warung Berkah'} tanpa antre. Stok selalu terpantau, harga transparan, dan bisa bayar di tempat atau transfer.
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <button
                   type="button"
                   onClick={() => catalogRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#1F5E4B] px-5 py-3 text-sm font-bold text-white hover:bg-[#184A3B]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1F5E4B] px-5 py-3 text-sm font-bold text-white hover:bg-[#184A3B] sm:w-auto"
                 >
                   <span>Mulai Belanja</span>
                   <ArrowDown className="h-4 w-4" />
@@ -352,7 +352,7 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
                     href={waAdminUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] px-5 py-3 text-sm font-bold text-[#1C1917] hover:bg-white"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] px-5 py-3 text-sm font-bold text-[#1C1917] hover:bg-white sm:w-auto"
                   >
                     <MessageCircle className="h-4 w-4 text-[#1F5E4B]" />
                     <span>Tanya via WhatsApp</span>
@@ -594,8 +594,9 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
                         onClick={() => addToCart(product)}
                         className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1F5E4B] py-2.5 text-xs sm:text-sm font-bold text-white transition-colors hover:bg-[#184A3B] disabled:cursor-not-allowed disabled:bg-[#E7E5E4] disabled:text-[#78716C]"
                       >
-                        <Plus className="h-4 w-4" />
-                        <span>{isOut ? 'Stok Habis' : 'Tambah ke Keranjang'}</span>
+                        <Plus className="h-4 w-4 shrink-0" />
+                        <span className="sm:hidden">{isOut ? 'Habis' : 'Tambah'}</span>
+                        <span className="hidden sm:inline">{isOut ? 'Stok Habis' : 'Tambah ke Keranjang'}</span>
                       </button>
                     )}
                   </div>
