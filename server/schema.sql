@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   username VARCHAR(50) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('admin', 'kasir') NOT NULL DEFAULT 'kasir',
+  permissions TEXT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -18,7 +19,14 @@ CREATE TABLE IF NOT EXISTS settings (
   frontstore_enabled BOOLEAN NOT NULL DEFAULT TRUE,
   is_open BOOLEAN NOT NULL DEFAULT TRUE,
   open_hours VARCHAR(100) DEFAULT '07:00 - 21:00 WIB',
-  delivery_fee DECIMAL(15, 2) NOT NULL DEFAULT 5000.00
+  delivery_fee DECIMAL(15, 2) NOT NULL DEFAULT 5000.00,
+  logo_url VARCHAR(255) NULL,
+  favicon_url VARCHAR(255) NULL,
+  receipt_paper_size ENUM('58mm', '80mm') NOT NULL DEFAULT '58mm',
+  receipt_header VARCHAR(255) NULL,
+  receipt_footer TEXT NULL,
+  receipt_show_logo BOOLEAN NOT NULL DEFAULT TRUE,
+  receipt_auto_print BOOLEAN NOT NULL DEFAULT FALSE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS categories (

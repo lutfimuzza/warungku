@@ -27,6 +27,29 @@ async function initDatabase() {
     const schemaSql = fs.readFileSync(schemaPath, 'utf8');
     await connection.query(schemaSql);
 
+    // Migrasi kolom tambahan secara aman jika tabel sudah ada sebelumnya
+    const migrations = [
+      ['users', 'permissions', 'ALTER TABLE users ADD COLUMN permissions TEXT NULL AFTER role'],
+      ['settings', 'logo_url', 'ALTER TABLE settings ADD COLUMN logo_url VARCHAR(255) NULL'],
+      ['settings', 'favicon_url', 'ALTER TABLE settings ADD COLUMN favicon_url VARCHAR(255) NULL'],
+      ['settings', 'receipt_paper_size', "ALTER TABLE settings ADD COLUMN receipt_paper_size ENUM('58mm', '80mm') NOT NULL DEFAULT '58mm'"],
+      ['settings', 'receipt_header', 'ALTER TABLE settings ADD COLUMN receipt_header VARCHAR(255) NULL'],
+      ['settings', 'receipt_footer', 'ALTER TABLE settings ADD COLUMN receipt_footer TEXT NULL'],
+      ['settings', 'receipt_show_logo', 'ALTER TABLE settings ADD COLUMN receipt_show_logo BOOLEAN NOT NULL DEFAULT TRUE'],
+      ['settings', 'receipt_auto_print', 'ALTER TABLE settings ADD COLUMN receipt_auto_print BOOLEAN NOT NULL DEFAULT FALSE'],
+    ];
+
+    for (const [table, col, alterSql] of migrations) {
+      const [cols] = await connection.query(
+        `SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [table, col]
+      );
+      if (cols[0].cnt === 0) {
+        await connection.query(alterSql);
+      }
+    }
+
     // 1. Seed Users jika masih kosong
     const [users] = await connection.query('SELECT COUNT(*) AS cnt FROM users');
     if (users[0].cnt === 0) {

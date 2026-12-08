@@ -39,9 +39,17 @@ export default function Login({ settings }) {
         {/* Sisi Kiri: Identitas & Ringkasan Sistem */}
         <div className="flex flex-col justify-between bg-[#1F5E4B] p-6 text-white sm:p-8 lg:col-span-5">
           <div>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
-              <Store className="h-6 w-6" />
-            </div>
+            {settings?.logo_url ? (
+              <img
+                src={settings.logo_url}
+                alt={settings?.store_name || 'Logo'}
+                className="h-12 w-12 rounded-xl bg-white object-contain p-1"
+              />
+            ) : (
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+                <Store className="h-6 w-6" />
+              </div>
+            )}
             <h1 className="mt-5 font-serif text-3xl leading-tight tracking-tight">
               {settings?.store_name || 'WarungKu'}
             </h1>

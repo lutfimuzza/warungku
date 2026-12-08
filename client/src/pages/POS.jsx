@@ -428,9 +428,17 @@ export default function POS({ settings }) {
       {/* Header POS Ramping & Modern */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E4] bg-white px-4 py-2.5 sm:px-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
-            <Store className="h-4.5 w-4.5" />
-          </div>
+          {settings?.logo_url ? (
+            <img
+              src={settings.logo_url}
+              alt={settings?.store_name || 'Logo'}
+              className="h-9 w-9 rounded-xl border border-[#E7E5E4] bg-white object-contain p-0.5"
+            />
+          ) : (
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
+              <Store className="h-4.5 w-4.5" />
+            </div>
+          )}
           <div>
             <h1 className="text-sm font-bold leading-tight text-[#1C1917] sm:text-base">
               {settings?.store_name || 'WarungKu'} <span className="font-normal text-[#78716C]">/ POS</span>

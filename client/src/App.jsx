@@ -8,6 +8,22 @@ import ProtectedRoute from './components/ProtectedRoute';
 
 const SETTINGS_CACHE_KEY = 'warungku_public_settings';
 
+function applyBrandingToDocument(settings) {
+  if (!settings) return;
+  if (settings.store_name) {
+    document.title = `${settings.store_name} — POS & Toko Modern`;
+  }
+  if (settings.favicon_url) {
+    let link = document.querySelector("link[rel~='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = settings.favicon_url;
+  }
+}
+
 export default function App() {
   const [settings, setSettings] = useState(() => {
     try {
@@ -19,6 +35,10 @@ export default function App() {
   });
   const [paymentAccounts, setPaymentAccounts] = useState([]);
   const [loading, setLoading] = useState(!settings);
+
+  useEffect(() => {
+    applyBrandingToDocument(settings);
+  }, [settings]);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +67,7 @@ export default function App() {
   const handleSettingsUpdated = (updated) => {
     setSettings(updated);
     localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(updated));
+    applyBrandingToDocument(updated);
   };
 
   if (loading && !settings) {
@@ -84,8 +105,8 @@ export default function App() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute allowedRoles={['admin']}>
-              <Admin onSettingsUpdated={handleSettingsUpdated} />
+            <ProtectedRoute allowedRoles={['admin']} allowIfHasAnyAdminPerm={true}>
+              <Admin globalSettings={settings} onSettingsUpdated={handleSettingsUpdated} />
             </ProtectedRoute>
           }
         />

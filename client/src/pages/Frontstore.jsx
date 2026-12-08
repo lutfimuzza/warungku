@@ -240,9 +240,17 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
       <header className="sticky top-0 z-30 border-b border-[#E7E5E4] bg-white/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
-              <Store className="h-5 w-5" />
-            </div>
+            {settings?.logo_url ? (
+              <img
+                src={settings.logo_url}
+                alt={settings?.store_name || 'Logo'}
+                className="h-10 w-10 rounded-xl border border-[#E7E5E4] bg-white object-contain p-0.5"
+              />
+            ) : (
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1F5E4B] text-white">
+                <Store className="h-5 w-5" />
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-serif text-xl sm:text-2xl tracking-tight text-[#1C1917]">
