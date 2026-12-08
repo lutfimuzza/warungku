@@ -327,15 +327,16 @@ export default function Frontstore({ settings, paymentAccounts = [] }) {
             <div className="lg:col-span-7">
               <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-[#FAF8F5] px-3 py-1 text-[11px] sm:text-xs font-semibold text-[#1F5E4B]">
                 <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
-                <span>Belanja Harian Cepat &amp; Terpercaya</span>
+                <span>{settings?.hero_badge || 'Belanja Harian Cepat & Terpercaya'}</span>
               </div>
 
               <h1 className="mt-3 font-serif text-3xl leading-[1.12] tracking-tight text-[#1C1917] sm:mt-4 sm:text-5xl">
-                Semua kebutuhan dapur &amp; rumah tangga, siap diambil atau diantar.
+                {settings?.hero_title || 'Semua kebutuhan dapur & rumah tangga, siap diambil atau diantar.'}
               </h1>
 
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#78716C] sm:mt-4 sm:text-base">
-                Pesan langsung dari katalog {settings?.store_name || 'Warung Berkah'} tanpa antre. Stok selalu terpantau, harga transparan, dan bisa bayar di tempat atau transfer.
+                {settings?.hero_subtitle ||
+                  `Pesan langsung dari katalog ${settings?.store_name || 'Warung Berkah'} tanpa antre. Stok selalu terpantau, harga transparan, dan bisa bayar di tempat atau transfer.`}
               </p>
 
               <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">

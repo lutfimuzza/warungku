@@ -37,6 +37,9 @@ async function initDatabase() {
       ['settings', 'receipt_footer', 'ALTER TABLE settings ADD COLUMN receipt_footer TEXT NULL'],
       ['settings', 'receipt_show_logo', 'ALTER TABLE settings ADD COLUMN receipt_show_logo BOOLEAN NOT NULL DEFAULT TRUE'],
       ['settings', 'receipt_auto_print', 'ALTER TABLE settings ADD COLUMN receipt_auto_print BOOLEAN NOT NULL DEFAULT FALSE'],
+      ['settings', 'hero_badge', "ALTER TABLE settings ADD COLUMN hero_badge VARCHAR(150) DEFAULT 'Belanja Harian Cepat & Terpercaya'"],
+      ['settings', 'hero_title', "ALTER TABLE settings ADD COLUMN hero_title VARCHAR(255) DEFAULT 'Semua kebutuhan dapur & rumah tangga, siap diambil atau diantar.'"],
+      ['settings', 'hero_subtitle', 'ALTER TABLE settings ADD COLUMN hero_subtitle TEXT NULL'],
     ];
 
     for (const [table, col, alterSql] of migrations) {

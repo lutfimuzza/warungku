@@ -26,7 +26,10 @@ CREATE TABLE IF NOT EXISTS settings (
   receipt_header VARCHAR(255) NULL,
   receipt_footer TEXT NULL,
   receipt_show_logo BOOLEAN NOT NULL DEFAULT TRUE,
-  receipt_auto_print BOOLEAN NOT NULL DEFAULT FALSE
+  receipt_auto_print BOOLEAN NOT NULL DEFAULT FALSE,
+  hero_badge VARCHAR(150) DEFAULT 'Belanja Harian Cepat & Terpercaya',
+  hero_title VARCHAR(255) DEFAULT 'Semua kebutuhan dapur & rumah tangga, siap diambil atau diantar.',
+  hero_subtitle TEXT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS categories (

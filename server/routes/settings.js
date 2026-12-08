@@ -19,6 +19,11 @@ function formatSettingsRow(s) {
     receipt_footer: s.receipt_footer || 'Terima kasih telah berbelanja!',
     receipt_show_logo: s.receipt_show_logo === undefined ? true : Boolean(s.receipt_show_logo),
     receipt_auto_print: Boolean(s.receipt_auto_print),
+    hero_badge: s.hero_badge || 'Belanja Harian Cepat & Terpercaya',
+    hero_title: s.hero_title || 'Semua kebutuhan dapur & rumah tangga, siap diambil atau diantar.',
+    hero_subtitle:
+      s.hero_subtitle ||
+      `Pesan langsung dari katalog ${s.store_name || 'Warung'} tanpa antre. Stok selalu terpantau, harga transparan, dan bisa bayar di tempat atau transfer.`,
   };
 }
 
@@ -27,7 +32,8 @@ router.get('/public', async (_req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT store_name, store_address, whatsapp_number, frontstore_enabled, is_open, open_hours, delivery_fee,
-              logo_url, favicon_url, receipt_paper_size, receipt_header, receipt_footer, receipt_show_logo, receipt_auto_print
+              logo_url, favicon_url, receipt_paper_size, receipt_header, receipt_footer, receipt_show_logo, receipt_auto_print,
+              hero_badge, hero_title, hero_subtitle
        FROM settings WHERE id = 1`
     );
     if (rows.length === 0) {
@@ -79,6 +85,9 @@ router.put('/', authenticateToken, requireRole('admin'), async (req, res) => {
       receipt_footer,
       receipt_show_logo,
       receipt_auto_print,
+      hero_badge,
+      hero_title,
+      hero_subtitle,
     } = req.body;
 
     if (!store_name || String(store_name).trim() === '') {
@@ -100,7 +109,10 @@ router.put('/', authenticateToken, requireRole('admin'), async (req, res) => {
         receipt_header = ?,
         receipt_footer = ?,
         receipt_show_logo = ?,
-        receipt_auto_print = ?
+        receipt_auto_print = ?,
+        hero_badge = ?,
+        hero_title = ?,
+        hero_subtitle = ?
        WHERE id = 1`,
       [
         String(store_name).trim(),
@@ -115,6 +127,9 @@ router.put('/', authenticateToken, requireRole('admin'), async (req, res) => {
         receipt_footer || 'Terima kasih telah berbelanja!',
         receipt_show_logo === undefined ? true : Boolean(receipt_show_logo),
         Boolean(receipt_auto_print),
+        hero_badge || 'Belanja Harian Cepat & Terpercaya',
+        hero_title || 'Semua kebutuhan dapur & rumah tangga, siap diambil atau diantar.',
+        hero_subtitle || '',
       ]
     );
 

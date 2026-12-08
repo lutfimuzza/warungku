@@ -2138,6 +2138,42 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                       />
                     </div>
 
+                    <div className="space-y-3 rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] p-4">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#6E7891]">
+                        Teks Banner Hero Frontstore
+                      </p>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold">Badge Promo / Tagline Atas</label>
+                        <input
+                          type="text"
+                          value={storeSettings.hero_badge || ''}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, hero_badge: e.target.value })}
+                          placeholder="Belanja Harian Cepat & Terpercaya"
+                          className="w-full rounded-lg border border-[#CBD0DD] bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold">Judul Utama Hero</label>
+                        <input
+                          type="text"
+                          value={storeSettings.hero_title || ''}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, hero_title: e.target.value })}
+                          placeholder="Semua kebutuhan dapur & rumah tangga, siap diambil atau diantar."
+                          className="w-full rounded-lg border border-[#CBD0DD] bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-semibold">Deskripsi Hero</label>
+                        <textarea
+                          rows={2}
+                          value={storeSettings.hero_subtitle || ''}
+                          onChange={(e) => setStoreSettings({ ...storeSettings, hero_subtitle: e.target.value })}
+                          placeholder="Pesan langsung dari katalog toko kami tanpa antre..."
+                          className="w-full rounded-lg border border-[#CBD0DD] bg-white px-3 py-2 text-sm"
+                        />
+                      </div>
+                    </div>
+
                     <button type="submit" className="w-full rounded-lg bg-[#1F5E4B] py-3 text-sm font-bold text-white">
                       Simpan Profil Warung
                     </button>
