@@ -47,6 +47,44 @@ router.get('/dashboard', authenticateToken, requireRole('admin'), async (_req, r
        LIMIT 20`
     );
 
+    const [chartRows] = await pool.query(
+      `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day,
+              COALESCE(SUM(total), 0) AS revenue,
+              COUNT(*) AS tx_count
+       FROM transactions
+       WHERE status = 'completed' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+       GROUP BY DATE_FORMAT(created_at, '%Y-%m-%d')
+       ORDER BY day ASC`
+    );
+
+    const [recentTx] = await pool.query(
+      `SELECT id, invoice_number, source, customer_name, payment_method, total, status, created_at
+       FROM transactions
+       ORDER BY created_at DESC
+       LIMIT 6`
+    );
+
+    const [kasbonOpen] = await pool.query(
+      `SELECT COALESCE(SUM(total - paid_kasbon_amount), 0) AS total_receivable, COUNT(*) AS cnt
+       FROM transactions
+       WHERE payment_method = 'kasbon' AND status = 'completed' AND kasbon_status IN ('unpaid', 'partial')`
+    );
+
+    // Lengkapi array 7 hari terakhir meskipun hari tertentu omsetnya 0
+    const chartMap = Object.fromEntries(chartRows.map((r) => [r.day, r]));
+    const chart7d = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      chart7d.push({
+        day: key,
+        label: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' }),
+        revenue: toNumber(chartMap[key]?.revenue || 0),
+        tx_count: Number(chartMap[key]?.tx_count || 0),
+      });
+    }
+
     const revenue = toNumber(todaySales[0].revenue);
     const hpp = toNumber(todayHpp[0].total_hpp);
     const ops = toNumber(todayOps[0].operational_cost);
@@ -61,8 +99,14 @@ router.get('/dashboard', authenticateToken, requireRole('admin'), async (_req, r
         net_profit: netProfit,
       },
       pending_online_count: Number(pendingOnline[0].cnt),
+      kasbon_open: {
+        total_receivable: toNumber(kasbonOpen[0].total_receivable),
+        count: Number(kasbonOpen[0].cnt),
+      },
       low_stock: lowStock,
       near_expiry: nearExpiry,
+      chart_7d: chart7d,
+      recent_transactions: recentTx.map((t) => ({ ...t, total: toNumber(t.total) })),
     });
   } catch (err) {
     console.error('Dashboard report error:', err);
