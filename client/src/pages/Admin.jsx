@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, clearAuthSession, getAuthUser } from '../utils/api';
 import { formatRupiah, formatDateTime, formatDateOnly, formatQty, exportToCsv } from '../utils/format';
+import Pagination from '../components/Pagination';
 
 const PERMISSION_OPTIONS = [
   { id: 'pos', label: 'POS Kasir' },
@@ -126,6 +127,14 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
   const [categories, setCategories] = useState([]);
   const [invSearch, setInvSearch] = useState('');
   const [invCategory, setInvCategory] = useState('all');
+  const [invPage, setInvPage] = useState(1);
+  const [invPageSize, setInvPageSize] = useState(10);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersPageSize, setOrdersPageSize] = useState(10);
+  const [cfPage, setCfPage] = useState(1);
+  const [kasbonPage, setKasbonPage] = useState(1);
+  const [stockMovPage, setStockMovPage] = useState(1);
+  const [shiftsPage, setShiftsPage] = useState(1);
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [productForm, setProductForm] = useState({
@@ -315,6 +324,49 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
       return matchCat && matchQ;
     });
   }, [products, invSearch, invCategory]);
+
+  useEffect(() => {
+    setInvPage(1);
+  }, [invSearch, invCategory]);
+
+  useEffect(() => {
+    setOrdersPage(1);
+  }, [orderStatusFilter]);
+
+  useEffect(() => {
+    setKasbonPage(1);
+  }, [kasbonFilter]);
+
+  const paginatedInventory = useMemo(() => {
+    const start = (invPage - 1) * invPageSize;
+    return filteredInventory.slice(start, start + invPageSize);
+  }, [filteredInventory, invPage, invPageSize]);
+
+  const paginatedOrders = useMemo(() => {
+    const start = (ordersPage - 1) * ordersPageSize;
+    return orders.slice(start, start + ordersPageSize);
+  }, [orders, ordersPage, ordersPageSize]);
+
+  const paginatedCashFlows = useMemo(() => {
+    const start = (cfPage - 1) * 8;
+    return cashFlows.slice(start, start + 8);
+  }, [cashFlows, cfPage]);
+
+  const paginatedKasbons = useMemo(() => {
+    const start = (kasbonPage - 1) * 8;
+    return kasbons.slice(start, start + 8);
+  }, [kasbons, kasbonPage]);
+
+  const paginatedMovements = useMemo(() => {
+    const list = stockReport?.movements || [];
+    const start = (stockMovPage - 1) * 15;
+    return list.slice(start, start + 15);
+  }, [stockReport, stockMovPage]);
+
+  const paginatedShifts = useMemo(() => {
+    const start = (shiftsPage - 1) * 10;
+    return shiftsReport.slice(start, start + 10);
+  }, [shiftsReport, shiftsPage]);
 
   const totalAllAccountsBalance = useMemo(
     () => accounts.reduce((acc, a) => acc + Number(a.balance || 0), 0),
@@ -632,9 +684,9 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
   const maxChartVal = Math.max(1, ...chart7d.map((d) => d.revenue));
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F7FA] text-[#141824]">
-      {/* Phoenix-Style Top Global Navbar */}
-      <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-[#CBD0DD] bg-white px-3.5 sm:gap-4 sm:px-6">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F5F7FA] text-[#141824]">
+      {/* Phoenix-Style Top Global Navbar (Fixed/Diam di atas) */}
+      <header className="no-print z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[#CBD0DD] bg-white px-3.5 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5 lg:w-60 shrink-0">
           {(storeSettings?.logo_url || globalSettings?.logo_url) ? (
             <img
@@ -714,8 +766,8 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
         </div>
       </header>
 
-      {/* Mobile / Tablet Navigation Bar */}
-      <div className="no-print border-b border-[#CBD0DD] bg-white px-4 py-2.5 lg:hidden">
+      {/* Mobile / Tablet Navigation Bar (Diam di atas) */}
+      <div className="no-print shrink-0 border-b border-[#CBD0DD] bg-white px-4 py-2.5 lg:hidden">
         <nav className="no-scrollbar flex gap-1.5 overflow-x-auto">
           {allowedAdminTabs.map((t) => {
             const Icon = t.icon;
@@ -742,10 +794,10 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
         </nav>
       </div>
 
-      {/* Body Wrapper: Sidebar Putih Phoenix + Main Workspace */}
-      <div className="flex flex-1">
-        {/* Sidebar Desktop - Sticky agar menu UTAMA tidak pernah terpotong saat scroll */}
-        <aside className="no-print sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-[#CBD0DD] bg-white lg:flex">
+      {/* Body Wrapper: Sidebar Diam + Main Workspace yang Scroll */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar Desktop - Diam & scroll internal saja */}
+        <aside className="no-print hidden w-64 shrink-0 flex-col justify-between overflow-y-auto border-r border-[#CBD0DD] bg-white lg:flex">
           <div className="space-y-5 p-4">
             {SIDEBAR_GROUPS.map((grp) => {
               const visibleItems = grp.items.filter((t) => userPermissions.includes(t.id));
@@ -820,8 +872,8 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
           </div>
         </aside>
 
-        {/* Main Workspace */}
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-7">
+        {/* Main Workspace - Hanya area ini yang scroll */}
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7">
           {toast && (
             <div className="no-print fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-[#141824] px-4 py-3 text-sm font-semibold text-white shadow-lg">
               <Check className="h-4 w-4 text-emerald-400" />
@@ -1122,7 +1174,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                     Belum ada pesanan online pada filter ini.
                   </div>
                 ) : (
-                  orders.map((ord) => (
+                  paginatedOrders.map((ord) => (
                     <div key={ord.id} className="rounded-xl border border-[#CBD0DD] bg-white p-5">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E3E6ED] pb-3.5">
                         <div>
@@ -1201,6 +1253,18 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                   ))
                 )}
               </div>
+
+              {orders.length > 0 && (
+                <div className="overflow-hidden rounded-xl border border-[#CBD0DD] bg-white">
+                  <Pagination
+                    totalItems={orders.length}
+                    page={ordersPage}
+                    pageSize={ordersPageSize}
+                    onPageChange={setOrdersPage}
+                    onPageSizeChange={setOrdersPageSize}
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -1262,7 +1326,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
 
               {/* Mobile Card View Inventori */}
               <div className="space-y-3 md:hidden">
-                {filteredInventory.map((p) => (
+                {paginatedInventory.map((p) => (
                   <div
                     key={p.id}
                     className={`rounded-xl border border-[#CBD0DD] bg-white p-4 ${!p.is_active ? 'opacity-60' : ''}`}
@@ -1353,7 +1417,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3E6ED]">
-                    {filteredInventory.map((p) => {
+                    {paginatedInventory.map((p) => {
                       const margin = Number(p.sell_price) - Number(p.cost_price);
                       return (
                         <tr
@@ -1434,6 +1498,18 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                   </tbody>
                 </table>
               </div>
+
+              {filteredInventory.length > 0 && (
+                <div className="overflow-hidden rounded-xl border border-[#CBD0DD] bg-white">
+                  <Pagination
+                    totalItems={filteredInventory.length}
+                    page={invPage}
+                    pageSize={invPageSize}
+                    onPageChange={setInvPage}
+                    onPageSizeChange={setInvPageSize}
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -1549,8 +1625,8 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
 
                   <div className="mt-5 border-t border-[#E3E6ED] pt-4">
                     <h4 className="mb-2.5 text-xs font-bold uppercase text-[#6E7891]">Riwayat Arus Kas Terbaru</h4>
-                    <div className="max-h-64 space-y-2.5 overflow-y-auto">
-                      {cashFlows.map((cf) => (
+                    <div className="space-y-2.5">
+                      {paginatedCashFlows.map((cf) => (
                         <div key={cf.id} className="flex items-center justify-between border-b border-[#E3E6ED] pb-2 text-xs">
                           <div className="flex items-center gap-2.5">
                             {cf.type === 'in' ? (
@@ -1576,6 +1652,14 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                         </div>
                       ))}
                     </div>
+                    <div className="mt-3 overflow-hidden rounded-lg border border-[#E3E6ED]">
+                      <Pagination
+                        totalItems={cashFlows.length}
+                        page={cfPage}
+                        pageSize={8}
+                        onPageChange={setCfPage}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -1593,11 +1677,11 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                     </select>
                   </div>
 
-                  <div className="max-h-[450px] space-y-2.5 overflow-y-auto">
+                  <div className="space-y-2.5">
                     {kasbons.length === 0 ? (
                       <p className="py-12 text-center text-sm text-[#6E7891]">Tidak ada data kasbon.</p>
                     ) : (
-                      kasbons.map((k) => (
+                      paginatedKasbons.map((k) => (
                         <div key={k.id} className="rounded-lg border border-[#E3E6ED] bg-[#F5F7FA] p-3.5 text-sm">
                           <div className="flex items-start justify-between">
                             <div>
@@ -1631,6 +1715,14 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                         </div>
                       ))
                     )}
+                  </div>
+                  <div className="mt-3 overflow-hidden rounded-lg border border-[#E3E6ED]">
+                    <Pagination
+                      totalItems={kasbons.length}
+                      page={kasbonPage}
+                      pageSize={8}
+                      onPageChange={setKasbonPage}
+                    />
                   </div>
                 </div>
               </div>
@@ -1761,6 +1853,12 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                         </tbody>
                       </table>
                     </div>
+                    <Pagination
+                      totalItems={shiftsReport.length}
+                      page={shiftsPage}
+                      pageSize={10}
+                      onPageChange={setShiftsPage}
+                    />
                   </div>
                 )}
 
@@ -1810,7 +1908,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#E3E6ED]">
-                            {stockReport.movements.map((m) => (
+                            {paginatedMovements.map((m) => (
                               <tr key={m.id}>
                                 <td className="py-2.5">{formatDateTime(m.created_at)}</td>
                                 <td className="py-2.5 font-semibold">{m.product_name}</td>
@@ -1830,6 +1928,12 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                           </tbody>
                         </table>
                       </div>
+                      <Pagination
+                        totalItems={stockReport.movements.length}
+                        page={stockMovPage}
+                        pageSize={15}
+                        onPageChange={setStockMovPage}
+                      />
                     </div>
                   </div>
                 )}
@@ -1883,7 +1987,7 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#E3E6ED]">
-                          {shiftsReport.map((s) => (
+                          {paginatedShifts.map((s) => (
                             <tr key={s.id}>
                               <td className="py-2.5 font-semibold">{s.user_name}</td>
                               <td className="py-2.5">{formatDateTime(s.opened_at)}</td>
@@ -1905,6 +2009,12 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                         </tbody>
                       </table>
                     </div>
+                    <Pagination
+                      totalItems={shiftsReport.length}
+                      page={shiftsPage}
+                      pageSize={10}
+                      onPageChange={setShiftsPage}
+                    />
                   </div>
                 )}
               </div>
@@ -2395,6 +2505,14 @@ export default function Admin({ globalSettings, onSettingsUpdated }) {
                           </div>
                         </div>
                       ))}
+                    </div>
+                    <div className="mt-3 overflow-hidden rounded-lg border border-[#E3E6ED]">
+                      <Pagination
+                        totalItems={cashFlows.length}
+                        page={cfPage}
+                        pageSize={8}
+                        onPageChange={setCfPage}
+                      />
                     </div>
                   </div>
                 </div>
